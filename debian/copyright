@@ -1,0 +1,22 @@
+Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: idg
+Source: https://gitlab.com/astron-idg/idg
+
+Files:     .gitignore
+           .gitlab-ci.yml
+           .gitmodules
+           CMakeLists.txt
+           README.md
+Copyright:  Copyright (C) 2007 Free Software Foundation, Inc. <http://fsf.org/>
+License:   GPL3
+
+Files:     external/cudawrappers/*
+Copyright: cudawrappers authors (ASTRON, Netherlands eScience Center)
+License:   Apache-2.0
+ On Debian systems, the full text of the Apache License 2.0 can be found
+ in /usr/share/common-licenses/Apache-2.0.
+
+Files:     external/magic_enum/*
+Copyright: 2019-2024 Daniil Goncharov
+License:   MIT
+ See external/magic_enum/LICENSE in the source package.

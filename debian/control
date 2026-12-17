@@ -1,0 +1,67 @@
+Source: idg-cuda
+Section: science
+Priority: extra
+Maintainer: KERN packaging <packaging@kernsuite.info>
+Build-Depends:
+ cmake,
+ debhelper-compat (= 13),
+ dh-python,
+ libboost-dev,
+ libclfft-dev,
+ pkgconf,
+ casacore-dev,
+ python3-all,
+ libfftw3-dev,
+ libgfortran5,
+ libldap-common,
+ opencl-clhpp-headers,
+ liblapack-dev,
+ libblas-dev,
+ python3-dev,
+ python3-numpy,
+ libxsimd-dev,
+ nvidia-cuda-toolkit,
+ libxtensor-dev,
+ xtensor-dev,
+ xtl-dev
+Standards-Version: 4.7.2.0
+Homepage: https://gitlab.com/astron-idg/idg
+Vcs-Browser: https://github.com/kernsuite-debian/idg-cuda
+Vcs-Git: https://github.com/kernsuite-debian/idg-cuda.git
+
+Package: idg-cuda
+Architecture: amd64
+Depends: libidg-api0-cuda (= ${binary:Version}),
+         ${misc:Depends}
+Description: Image Domain Gridding with NVIDIA GPU support
+ Installs the CUDA build of IDG in place of the CPU-only one. Programs
+ that use IDG, such as wsclean, can then grid on an NVIDIA GPU
+ (wsclean -gridder idg -idg-mode gpu or hybrid). Needs the NVIDIA driver.
+
+Package: libidg-api0-cuda
+Architecture: amd64
+Depends: libidg-cuda0 (= ${binary:Version}),
+         libidg-hybrid-cuda0 (= ${binary:Version}),
+         libidg-cpu0 (>= 1.3.0),
+         libidg-fft0 (>= 1.3.0),
+         libidg-external0 (>= 1.3.0),
+         ${misc:Depends}, ${shlibs:Depends}
+Provides: libidg-api0 (= ${binary:Version})
+Conflicts: libidg-api0
+Replaces: libidg-api0
+Description: Image Domain Gridding api library, with CUDA
+ Drop-in replacement for libidg-api0 that adds the gpu and hybrid modes.
+
+Package: libidg-cuda0
+Architecture: amd64
+Depends: nvidia-cuda-dev, ${misc:Depends}, ${shlibs:Depends}
+Description: Image Domain Gridding CUDA library
+ IDG gridding kernels for NVIDIA GPUs, compiled at run time with NVRTC
+ (which needs the CUDA headers from nvidia-cuda-dev).
+
+Package: libidg-hybrid-cuda0
+Architecture: amd64
+Depends: libidg-cuda0 (= ${binary:Version}),
+         libidg-cpu0 (>= 1.3.0),
+         ${misc:Depends}, ${shlibs:Depends}
+Description: Image Domain Gridding hybrid CPU/CUDA library

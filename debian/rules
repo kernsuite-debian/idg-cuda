@@ -1,0 +1,24 @@
+#!/usr/bin/make -f
+
+VENDOR = CUDAWRAPPERS=cudawrappers MAGIC_ENUM=magic_enum
+XTENSOR = xtl xtensor xtensor-blas xtensor-python
+
+%:
+	dh $@  --parallel
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DBUILD_WITH_PYTHON=OFF -DGIT_SUBMODULE=OFF \
+	                     -DBUILD_LIB_CPU=ON -DBUILD_LIB_CUDA=ON -DPORTABLE=ON -DCMAKE_SKIP_RPATH=ON \
+	                     $(foreach v,$(VENDOR),-DFETCHCONTENT_SOURCE_DIR_$(word 1,$(subst =, ,$(v)))=$(CURDIR)/external/$(word 2,$(subst =, ,$(v)))) \
+	                     $(foreach l,$(XTENSOR),-DFETCHCONTENT_SOURCE_DIR_$(shell echo $(l) | tr a-z A-Z)=$(CURDIR)/external/xtensor-stack/$(l))
+
+# Only the CUDA parts are packaged here; everything else comes from idg.
+override_dh_missing:
+
+# The CPU libraries libidg-api links to come from idg (see control).
+# libcuda.so.1 comes with the NVIDIA driver: accept any driver series, not
+# just the one that happened to be in the build chroot.
+override_dh_shlibdeps:
+	dh_shlibdeps -- --ignore-missing-info -l$(CURDIR)/debian/tmp/usr/lib
+	sed -i -E 's/libnvidia-compute-[0-9a-z-]+( \([^)]*\))?/libcuda.so.1 | libcuda-12.4-1/' debian/libidg-cuda0.substvars
+	grep -q 'libcuda.so.1 | libcuda-12.4-1' debian/libidg-cuda0.substvars
