@@ -1,0 +1,33 @@
+#%Module
+
+# Copyright (C) 2020 ASTRON (Netherlands Institute for Radio Astronomy)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Set variables from CMake
+set root            @CMAKE_INSTALL_PREFIX@
+set TESTS_ENABLED  [ string toupper "@BUILD_TESTING@" ]
+set PYTHON_ENABLED [ string toupper "@BUILD_WITH_PYTHON@" ]
+
+# Set environment variables
+setenv          IDG_ROOT        $root
+setenv          IDG_LIB         $root/lib
+setenv          IDG_INCLUDE     $root/include
+
+# Add idg libraries and examples to paths
+prepend-path    LD_LIBRARY_PATH $root/lib
+prepend-path    PATH            $root/bin/examples/cxx
+
+# Add test to path
+if { $TESTS_ENABLED eq "ON" } {
+prepend-path    PATH            $root/bin/tests/cxx
+}
+
+# Add python to path
+if { $PYTHON_ENABLED eq "ON" } {
+    prepend-path    PYTHONPATH      $root/lib/python@Python_VERSION_MAJOR@.@Python_VERSION_MINOR@/site-packages
+    prepend-path    PATH            $root/bin/examples/python
+    prepend-path    PATH            $root/bin/demo/python
+    if { $TESTS_ENABLED eq "ON" } {
+        prepend-path    PATH            $root/bin/tests/python
+    }
+}

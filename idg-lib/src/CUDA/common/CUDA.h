@@ -1,0 +1,143 @@
+// Copyright (C) 2020 ASTRON (Netherlands Institute for Radio Astronomy)
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#ifndef IDG_CUDA_H_
+#define IDG_CUDA_H_
+
+#include <vector>
+#include <complex>
+
+#include "idg-common.h"
+
+namespace cu {
+class HostMemory;
+class DeviceMemory;
+}  // namespace cu
+
+namespace idg {
+namespace kernel {
+namespace cuda {
+class InstanceCUDA;
+}
+}  // namespace kernel
+
+namespace proxy {
+namespace cuda {
+class CUDA : public Proxy {
+ public:
+  CUDA();
+
+  ~CUDA();
+
+ public:
+  std::unique_ptr<auxiliary::Memory> allocate_memory(size_t bytes) override;
+
+  void print_device();
+
+  idg::kernel::cuda::InstanceCUDA& get_device() const;
+
+  void set_context() const;
+
+  /*
+   * Beam
+   */
+  virtual void do_compute_avg_beam(
+      const unsigned int nr_antennas, const unsigned int nr_channels,
+      const aocommon::xt::Span<UVW<float>, 2>& uvw,
+      const aocommon::xt::Span<std::pair<unsigned int, unsigned int>, 1>&
+          baselines,
+      const aocommon::xt::Span<Matrix2x2<std::complex<float>>, 4>& aterms,
+      const aocommon::xt::Span<unsigned int, 1>& aterm_offsets,
+      const aocommon::xt::Span<float, 4>& weights,
+      aocommon::xt::Span<std::complex<float>, 4>& average_beam) override;
+
+ protected:
+  void init_device();
+
+  std::unique_ptr<pmt::Pmt> power_meter_;
+
+  /*
+   * Gridding/degridding
+   */
+  enum ImagingMode { mode_gridding, mode_degridding };
+
+  struct JobData {
+    unsigned first_bl;
+    unsigned current_time_offset;
+    unsigned current_nr_baselines;
+    unsigned current_nr_subgrids;
+    unsigned current_nr_timesteps;
+    const idg::Metadata* metadata_ptr;
+    const idg::UVW<float>* uvw_ptr;
+    std::complex<float>* visibilities_ptr;
+  };
+
+  int initialize_jobs(
+      const int nr_baselines, const int nr_timesteps, const int nr_channels,
+      const int subgrid_size, const size_t bytes_free, const Plan& plan,
+      const aocommon::xt::Span<std::complex<float>, 4>& visibilities,
+      const aocommon::xt::Span<UVW<float>, 2>& uvw,
+      std::vector<JobData>& jobs) const;
+
+  /*
+   * W-Tiling
+   */
+  void init_buffers_wtiling(unsigned int subgrid_size);
+  void free_buffers_wtiling();
+
+  size_t bytes_required_wtiling(const WTileUpdateSet& wtile_set,
+                                const int nr_polarizations,
+                                const int subgrid_size, const float image_size,
+                                const float w_step,
+                                const std::array<float, 2>& shift,
+                                const size_t bytes_free) const;
+
+  void run_wtiles_to_grid(unsigned int subgrid_size, float image_size,
+                          float w_step, const std::array<float, 2>& shift,
+                          WTileUpdateInfo& wtile_flush_info);
+
+  void run_subgrids_to_wtiles(unsigned int nr_polarizations,
+                              unsigned int subgrid_offset,
+                              unsigned int nr_subgrids,
+                              unsigned int subgrid_size, float image_size,
+                              float w_step, const std::array<float, 2>& shift,
+                              WTileUpdateSet& wtile_flush_set,
+                              cu::DeviceMemory& d_subgrids,
+                              cu::DeviceMemory& d_metadata);
+
+  void run_wtiles_from_grid(unsigned int subgrid_size, float image_size,
+                            float w_step, const std::array<float, 2>& shift,
+                            WTileUpdateInfo& wtile_initialize_info);
+
+  void run_subgrids_from_wtiles(unsigned int nr_polarizations,
+                                unsigned int subgrid_offset,
+                                unsigned int nr_subgrids,
+                                unsigned int subgrid_size, float image_size,
+                                float w_step, const std::array<float, 2>& shift,
+                                WTileUpdateSet& wtile_initialize_set,
+                                cu::DeviceMemory& d_subgrids,
+                                cu::DeviceMemory& d_metadata);
+
+  void flush_wtiles();
+
+  WTiles m_wtiles;
+  unsigned int m_nr_tiles = 0;  // configured in init_cache
+  const unsigned int m_tile_size = 128;
+  const unsigned int m_patch_size = 512;
+  const unsigned int m_nr_patches_batch = 3;
+
+  struct {
+    std::unique_ptr<cu::DeviceMemory> d_tiles;
+    std::unique_ptr<cu::DeviceMemory> d_padded_tiles;
+    std::unique_ptr<cu::HostMemory> h_tiles;
+    std::vector<std::unique_ptr<cu::DeviceMemory>> d_patches;
+  } m_buffers_wtiling;
+
+ private:
+  std::unique_ptr<kernel::cuda::InstanceCUDA> device_;
+};
+}  // namespace cuda
+}  // end namespace proxy
+}  // end namespace idg
+
+#endif

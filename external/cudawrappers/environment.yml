@@ -1,0 +1,24 @@
+name: recruit
+channels:
+  - conda-forge
+dependencies:
+  - c-compiler
+  - clang==14.0.0
+  - clang-tools==14.0.0
+  - cmake>=3.17
+  - cppcheck==2.7.5
+  - cudatoolkit-dev==12.6.1
+  - cxx-compiler
+  - doxygen
+  - gcovr
+  - include-what-you-use
+  - make
+  - pip
+  - python>=3.10
+  - yamllint==1.31.0
+  - pip:
+      - pre-commit
+      - bump2version==1.0.1
+      - clang-format==14.0.0
+      - cmakelang==0.6.13
+      - flawfinder==2.0.19

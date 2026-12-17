@@ -1,0 +1,31 @@
+#  Config file for the idg-util library
+
+# Copyright (C) 2020 ASTRON (Netherlands Institute for Radio Astronomy)
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Compute paths
+get_filename_component(IDG_UTIL_CMAKE_DIR "${CMAKE_CURRENT_LIST_FILE}" PATH)
+get_filename_component(IDG_UTIL_CMAKE_DIR_ABS "${IDG_UTIL_CMAKE_DIR}" ABSOLUTE)
+# Strip last component to get prefix
+get_filename_component(IDG_UTIL_PREFIX_DIR "${IDG_UTIL_CMAKE_DIR_ABS}" PATH)
+
+set(
+    IDG_UTIL_INCLUDE_DIR "${IDG_UTIL_PREFIX_DIR}/include"
+    CACHE PATH "idg-util include directory"
+)
+
+set(
+    IDG_UTIL_LIB_DIR "${IDG_UTIL_PREFIX_DIR}/lib"
+    CACHE PATH "idg-util library directory"
+)
+
+set(
+    TARGETS_TO_EXPORT idg-util
+)
+
+find_library(
+    IDG_UTIL_LIBRARY ${TARGETS_TO_EXPORT}
+    PATH ${IDG_UTIL_LIB_DIR} NO_DEFAULT_PATH
+)
+
+include("${IDG_UTIL_PREFIX_DIR}/lib/cmake/idg-util-targets.cmake")
